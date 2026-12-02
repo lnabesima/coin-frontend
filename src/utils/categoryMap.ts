@@ -96,15 +96,34 @@ export function isTransactionCategory(value: unknown): value is TransactionCateg
   return typeof value === 'number' && validCategoryIds.has(value);
 }
 
+export interface GetCategoryMetaOptions {
+  fallback?: boolean;
+}
+
 /**
  * Retrieves UI metadata for a given category.
- * Throws RangeError if an invalid or unrecognized category number is provided.
+ * Throws RangeError if an invalid or unrecognized category number is provided,
+ * unless `options.fallback` is true (in which case it falls back to `Other`).
  */
-export function getCategoryMeta(category: TransactionCategory | number): CategoryMetadata {
-  if (!isTransactionCategory(category)) {
+export function getCategoryMeta(
+  category: TransactionCategory | number,
+  options?: GetCategoryMetaOptions,
+): CategoryMetadata {
+  if (isTransactionCategory(category)) {
+    return categoryMap[category];
+  }
+
+  if (!options?.fallback) {
     throw new RangeError(`Invalid transaction category: received ${category}`);
   }
-  return categoryMap[category];
+
+  if (import.meta.env.DEV) {
+    console.warn(
+      `[categoryMap] Unknown transaction category "${category}", falling back to Other.`,
+    );
+  }
+
+  return categoryMap[TransactionCategory.Other];
 }
 
 export const ALL_CATEGORIES: readonly CategoryMetadata[] = Object.freeze(

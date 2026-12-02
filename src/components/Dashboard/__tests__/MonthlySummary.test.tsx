@@ -81,6 +81,26 @@ describe('MonthlySummary Component', () => {
     expect(screen.getByTestId('summary-balance')).toHaveTextContent('R$ 0,30');
   });
 
+  it('displays neutral zero balance when fractional income and expenses cancel out (0.30 - 0.10 - 0.20)', () => {
+    const cancellingTransactions = [
+      createMockTransaction({ amount: 0.3, type: TransactionType.Income }),
+      createMockTransaction({ amount: 0.1, type: TransactionType.Expense }),
+      createMockTransaction({ amount: 0.2, type: TransactionType.Expense }),
+    ];
+
+    render(<MonthlySummary transactions={cancellingTransactions} />);
+
+    expect(screen.getByTestId('summary-income')).toHaveTextContent('R$ 0,30');
+    expect(screen.getByTestId('summary-expense')).toHaveTextContent('R$ 0,30');
+
+    const balanceCard = screen.getByTestId('summary-balance');
+    expect(balanceCard).toHaveTextContent('R$ 0,00');
+    expect(balanceCard).not.toHaveTextContent('-');
+    expect(balanceCard).toHaveClass('text-zinc-400');
+    expect(balanceCard).not.toHaveClass('text-emerald-400');
+    expect(balanceCard).not.toHaveClass('text-rose-400');
+  });
+
   it('renders loading placeholder skeleton when isLoading is true', () => {
     render(<MonthlySummary transactions={undefined} isLoading={true} />);
 

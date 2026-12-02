@@ -104,7 +104,7 @@ describe('Dashboard Component', () => {
     expect(screen.getByTestId('summary-income')).toHaveTextContent('R$ 3.500,00');
     expect(screen.getByTestId('summary-expense')).toHaveTextContent('R$ 1.200,00');
     expect(screen.getByTestId('summary-balance')).toHaveTextContent('R$ 2.300,00');
-    expect(screen.getByText(/2 transação\(ões\) encontrada\(s\)/i)).toBeInTheDocument();
+    expect(screen.getAllByText('Transação de Teste')).toHaveLength(2);
   });
 
   it('renders loading skeleton when useTransactions reports isLoading=true', () => {
@@ -121,7 +121,7 @@ describe('Dashboard Component', () => {
     render(<Dashboard />);
 
     expect(screen.getByTestId('summary-skeleton')).toBeInTheDocument();
-    expect(screen.getByText(/carregando movimentações/i)).toBeInTheDocument();
+    expect(screen.getByTestId('feed-skeleton')).toBeInTheDocument();
   });
 
   it('renders error banner and handles retry click when isError is true', async () => {
@@ -144,8 +144,8 @@ describe('Dashboard Component', () => {
     expect(
       screen.getByText(/não foi possível carregar as transações deste mês/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/erro ao carregar movimentações/i)).toBeInTheDocument();
-    expect(screen.queryByText(/nenhuma transação encontrada/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId('feed-error-state')).toBeInTheDocument();
+    expect(screen.queryByTestId('feed-empty-state')).not.toBeInTheDocument();
 
     const retryButton = screen.getByRole('button', { name: /tentar novamente/i });
     expect(retryButton).not.toBeDisabled();

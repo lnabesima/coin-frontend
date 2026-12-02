@@ -4,6 +4,7 @@ import type { TransactionResponseDto } from '../../types/transaction.ts';
 import { TransactionCategory, TransactionType } from '../../types/transaction.ts';
 import { MonthlySummary } from '../Dashboard/MonthlySummary.tsx';
 import { MonthSelector } from '../Dashboard/MonthSelector.tsx';
+import { TransactionFeed } from '../Dashboard/TransactionFeed.tsx';
 
 const mockHealthyTransactions: TransactionResponseDto[] = [
   {
@@ -249,6 +250,14 @@ export function ComponentPlayground({ onClose }: ComponentPlaygroundProps) {
             />
 
             <MonthlySummary transactions={getScenarioTransactions()} isLoading={isLoading} />
+
+            <TransactionFeed
+              transactions={getScenarioTransactions()}
+              isLoading={isLoading}
+              onEditTransaction={(tx) => alert(`Editar: ${tx.description}`)}
+              onDeleteTransaction={(tx) => alert(`Excluir: ${tx.description}`)}
+              onNewTransaction={() => alert('Nova transação acionada!')}
+            />
           </div>
         </section>
       </main>
