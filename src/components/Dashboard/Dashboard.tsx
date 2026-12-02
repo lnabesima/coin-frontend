@@ -4,13 +4,7 @@ import { useAuth } from '../../context/AuthContext.tsx';
 import { useTransactions } from '../../hooks/useTransactions.ts';
 import { MonthlySummary } from './MonthlySummary.tsx';
 import { MonthSelector } from './MonthSelector.tsx';
-
-function getFeedStatusMessage(isLoading: boolean, isError: boolean, count?: number): string {
-  if (isLoading) return 'Carregando movimentações...';
-  if (isError) return 'Erro ao carregar movimentações.';
-  if (!count) return 'Nenhuma transação encontrada neste mês.';
-  return `${count} transação(ões) encontrada(s).`;
-}
+import { TransactionFeed } from './TransactionFeed.tsx';
 
 export function Dashboard() {
   const { logout } = useAuth();
@@ -23,7 +17,6 @@ export function Dashboard() {
   });
 
   const { transactions, isLoading, isFetching, isError, refetch } = useTransactions(selectedDate);
-  const feedStatusMessage = getFeedStatusMessage(isLoading, isError, transactions?.length);
 
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center p-4 sm:p-6">
@@ -88,14 +81,8 @@ export function Dashboard() {
         {/* Monthly Summary Cards (Income, Expenses, Net Balance) */}
         <MonthlySummary transactions={transactions} isLoading={isLoading} />
 
-        {/* Transaction Feed Slot / Placeholder */}
-        <section
-          aria-label="Transações do mês"
-          className="bg-zinc-900/40 border border-zinc-800/60 rounded-2xl p-6 text-center text-zinc-400 text-sm space-y-1"
-        >
-          <p className="text-zinc-300 font-medium">Feed de Transações</p>
-          <p className="text-xs text-zinc-500">{feedStatusMessage}</p>
-        </section>
+        {/* Transaction Feed */}
+        <TransactionFeed transactions={transactions} isLoading={isLoading} isError={isError} />
       </div>
     </main>
   );

@@ -1,7 +1,6 @@
 import { tz } from '@date-fns/tz';
 import { format, isSameDay, subDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { TransactionType } from '../types/transaction.ts';
 
 const utc = tz('UTC');
 
@@ -31,35 +30,52 @@ const brlCurrencyFormatter = new Intl.NumberFormat('pt-BR', {
 });
 
 /**
- * Formats a numeric value into Brazilian Real (BRL) currency format (e.g. "R$ 150,50").
- * Throws TypeError for non-finite or NaN inputs.
+ * Converts a currency amount in reais to integer cents (e.g. 150.5 -> 15050).
+ * Normalizes -0 to 0. Throws TypeError for non-finite or NaN inputs.
  */
-export function formatCurrency(amount: number): string {
+export function toCents(amount: number): number {
   if (!Number.isFinite(amount)) {
     throw new TypeError(`Invalid currency amount: expected a finite number, received ${amount}`);
   }
 
-  return brlCurrencyFormatter.format(amount);
+  return Math.round(amount * 100) || 0;
+}
+
+export interface FormatCurrencyOptions {
+  signed?: boolean;
 }
 
 /**
- * Formats a currency value with an explicit sign depending on transaction type:
- * - Income: "+ R$ 150,00"
- * - Expense: "- R$ 42,50"
- * - Zero amounts (or values rounding to zero) are returned neutral: "R$ 0,00"
+ * Formats a numeric value into Brazilian Real (BRL) currency format (e.g. "R$ 150,50").
+ * When `options.signed` is true, prefixes positive amounts with "+ ", negative amounts
+ * with "- ", and returns neutral "R$ 0,00" for values rounding to zero cents.
  * Throws TypeError for non-finite or NaN inputs.
  */
-export function formatSignedCurrency(amount: number, type: TransactionType): string {
+export function formatCurrency(amount: number, options?: FormatCurrencyOptions): string {
   if (!Number.isFinite(amount)) {
     throw new TypeError(`Invalid currency amount: expected a finite number, received ${amount}`);
   }
 
-  if (Math.abs(amount) < 0.005) {
-    return formatCurrency(0);
+  if (!options?.signed) {
+    return brlCurrencyFormatter.format(amount);
   }
 
-  const formatted = formatCurrency(Math.abs(amount));
-  return type === TransactionType.Income ? `+ ${formatted}` : `- ${formatted}`;
+  const cents = toCents(amount);
+  if (cents === 0) {
+    return brlCurrencyFormatter.format(0);
+  }
+
+  const formatted = brlCurrencyFormatter.format(Math.abs(amount));
+  return cents > 0 ? `+ ${formatted}` : `- ${formatted}`;
+}
+
+/**
+ * Returns a UTC calendar date key ("YYYY-MM-DD") for consistent day-level grouping.
+ * Throws RangeError for invalid dates.
+ */
+export function toUtcDateKey(dateInput: Date | string): string {
+  const date = assertValidDate(dateInput);
+  return format(date, 'yyyy-MM-dd', { in: utc });
 }
 
 /**

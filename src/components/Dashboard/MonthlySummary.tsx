@@ -2,7 +2,8 @@ import { TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { useMemo } from 'react';
 import type { TransactionResponseDto } from '../../types/transaction.ts';
 import { TransactionType } from '../../types/transaction.ts';
-import { formatCurrency } from '../../utils/formatters.ts';
+import { formatCurrency, toCents } from '../../utils/formatters.ts';
+import { getAmountColorClass } from './amountStyles.ts';
 
 export interface MonthlySummaryProps {
   transactions?: TransactionResponseDto[];
@@ -10,23 +11,26 @@ export interface MonthlySummaryProps {
 }
 
 export function MonthlySummary({ transactions, isLoading }: MonthlySummaryProps) {
-  const { totalIncome, totalExpenses, netBalance } = useMemo(() => {
-    let income = 0;
-    let expenses = 0;
+  const { totalIncome, totalExpenses, netBalance, netBalanceCents } = useMemo(() => {
+    let incomeCents = 0;
+    let expensesCents = 0;
 
     for (const tx of transactions ?? []) {
+      const cents = toCents(tx.amount);
       if (tx.type === TransactionType.Income) {
-        income += tx.amount;
+        incomeCents += cents;
       }
       if (tx.type === TransactionType.Expense) {
-        expenses += tx.amount;
+        expensesCents += cents;
       }
     }
 
+    const balanceCents = incomeCents - expensesCents;
     return {
-      totalIncome: income,
-      totalExpenses: expenses,
-      netBalance: income - expenses,
+      totalIncome: incomeCents / 100,
+      totalExpenses: expensesCents / 100,
+      netBalance: balanceCents / 100,
+      netBalanceCents: balanceCents,
     };
   }, [transactions]);
 
@@ -47,14 +51,7 @@ export function MonthlySummary({ transactions, isLoading }: MonthlySummaryProps)
     );
   }
 
-  const isNeutral = Math.abs(netBalance) < 0.005;
-  const isPositive = !isNeutral && netBalance > 0;
-
-  const balanceColorClass = isNeutral
-    ? 'text-zinc-400'
-    : isPositive
-      ? 'text-emerald-400'
-      : 'text-rose-400';
+  const balanceColorClass = getAmountColorClass(netBalanceCents);
 
   return (
     <section aria-label="Resumo do mês" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -102,7 +99,7 @@ export function MonthlySummary({ transactions, isLoading }: MonthlySummaryProps)
           </div>
         </div>
         <p className={`text-xl sm:text-2xl font-semibold tracking-tight ${balanceColorClass}`}>
-          {formatCurrency(isNeutral ? 0 : netBalance)}
+          {formatCurrency(netBalance)}
         </p>
       </div>
     </section>
