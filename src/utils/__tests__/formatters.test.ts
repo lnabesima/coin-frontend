@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TransactionType } from '../../types/transaction.ts';
 import {
   formatCurrency,
   formatDate,
   formatDayHeader,
   formatMonthHeader,
-  formatSignedCurrency,
+  toCents,
+  toUtcDateKey,
 } from '../formatters.ts';
 
 /**
@@ -16,6 +16,26 @@ function normalizeSpace(value: string): string {
 }
 
 describe('Formatters Utility', () => {
+  describe('toCents', () => {
+    it('converts positive and negative amounts to integer cents', () => {
+      expect(toCents(150.5)).toBe(15050);
+      expect(toCents(0.1 + 0.2)).toBe(30);
+      expect(toCents(-42.5)).toBe(-4250);
+    });
+
+    it('normalizes zero and sub-cent values to positive 0', () => {
+      expect(Object.is(toCents(0), 0)).toBe(true);
+      expect(Object.is(toCents(-0.001), 0)).toBe(true);
+      expect(Object.is(toCents(0.004), 0)).toBe(true);
+    });
+
+    it('throws TypeError for non-finite numbers and NaN', () => {
+      expect(() => toCents(Number.NaN)).toThrow(TypeError);
+      expect(() => toCents(Number.POSITIVE_INFINITY)).toThrow(TypeError);
+      expect(() => toCents(Number.NEGATIVE_INFINITY)).toThrow(TypeError);
+    });
+  });
+
   describe('formatCurrency', () => {
     it('formats positive currency amounts into BRL format', () => {
       expect(normalizeSpace(formatCurrency(150.5))).toBe('R$ 150,50');
@@ -41,34 +61,26 @@ describe('Formatters Utility', () => {
     });
   });
 
-  describe('formatSignedCurrency', () => {
-    it('prefixes Income with a plus sign', () => {
-      const result = normalizeSpace(formatSignedCurrency(150, TransactionType.Income));
+  describe('formatCurrency with { signed: true }', () => {
+    it('prefixes positive amounts with a plus sign', () => {
+      const result = normalizeSpace(formatCurrency(150, { signed: true }));
       expect(result).toBe('+ R$ 150,00');
     });
 
-    it('prefixes Expense with a minus sign', () => {
-      const result = normalizeSpace(formatSignedCurrency(42.5, TransactionType.Expense));
-      expect(result).toBe('- R$ 42,50');
-    });
-
-    it('handles negative inputs without producing double negatives', () => {
-      const result = normalizeSpace(formatSignedCurrency(-42.5, TransactionType.Expense));
+    it('prefixes negative amounts with a spaced minus sign', () => {
+      const result = normalizeSpace(formatCurrency(-42.5, { signed: true }));
       expect(result).toBe('- R$ 42,50');
     });
 
     it('returns neutral unsigned zero for zero amounts and sub-cent dust', () => {
-      expect(normalizeSpace(formatSignedCurrency(0, TransactionType.Expense))).toBe('R$ 0,00');
-      expect(normalizeSpace(formatSignedCurrency(0, TransactionType.Income))).toBe('R$ 0,00');
-      expect(normalizeSpace(formatSignedCurrency(-0.001, TransactionType.Expense))).toBe('R$ 0,00');
-      expect(normalizeSpace(formatSignedCurrency(0.001, TransactionType.Income))).toBe('R$ 0,00');
+      expect(normalizeSpace(formatCurrency(0, { signed: true }))).toBe('R$ 0,00');
+      expect(normalizeSpace(formatCurrency(-0.001, { signed: true }))).toBe('R$ 0,00');
+      expect(normalizeSpace(formatCurrency(0.001, { signed: true }))).toBe('R$ 0,00');
     });
 
     it('throws TypeError for non-finite numbers and NaN', () => {
-      expect(() => formatSignedCurrency(Number.NaN, TransactionType.Income)).toThrow(TypeError);
-      expect(() => formatSignedCurrency(Number.POSITIVE_INFINITY, TransactionType.Expense)).toThrow(
-        TypeError,
-      );
+      expect(() => formatCurrency(Number.NaN, { signed: true })).toThrow(TypeError);
+      expect(() => formatCurrency(Number.POSITIVE_INFINITY, { signed: true })).toThrow(TypeError);
     });
   });
 
@@ -145,6 +157,18 @@ describe('Formatters Utility', () => {
       expect(() => formatMonthHeader('invalid')).toThrow(RangeError);
       expect(() => formatMonthHeader(new Date('invalid'))).toThrow(RangeError);
       expect(() => formatMonthHeader('')).toThrow(RangeError);
+    });
+  });
+
+  describe('toUtcDateKey', () => {
+    it('extracts YYYY-MM-DD in UTC even for offset timestamps', () => {
+      expect(toUtcDateKey('2026-10-15T12:00:00Z')).toBe('2026-10-15');
+      expect(toUtcDateKey('2026-10-15T23:00:00-03:00')).toBe('2026-10-16');
+    });
+
+    it('throws RangeError for invalid date inputs', () => {
+      expect(() => toUtcDateKey('invalid')).toThrow(RangeError);
+      expect(() => toUtcDateKey('')).toThrow(RangeError);
     });
   });
 });

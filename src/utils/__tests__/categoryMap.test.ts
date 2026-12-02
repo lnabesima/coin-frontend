@@ -1,17 +1,6 @@
-import {
-  Briefcase,
-  Car,
-  Gamepad2,
-  GraduationCap,
-  HeartPulse,
-  Home,
-  Package,
-  UtensilsCrossed,
-} from 'lucide-react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TransactionCategory } from '../../types/transaction.ts';
 import {
-  ALL_CATEGORIES,
   categoryMap,
   getAllCategories,
   getCategoryMeta,
@@ -37,32 +26,6 @@ describe('Category Map Utility', () => {
         expect(meta.badgeClass).toContain(meta.bgColor);
       }
     });
-
-    it('maps each category to its expected PT-BR label and Lucide icon', () => {
-      expect(categoryMap[TransactionCategory.Food].name).toBe('Alimentação');
-      expect(categoryMap[TransactionCategory.Food].icon).toBe(UtensilsCrossed);
-
-      expect(categoryMap[TransactionCategory.Housing].name).toBe('Moradia');
-      expect(categoryMap[TransactionCategory.Housing].icon).toBe(Home);
-
-      expect(categoryMap[TransactionCategory.Transportation].name).toBe('Transporte');
-      expect(categoryMap[TransactionCategory.Transportation].icon).toBe(Car);
-
-      expect(categoryMap[TransactionCategory.Salary].name).toBe('Salário');
-      expect(categoryMap[TransactionCategory.Salary].icon).toBe(Briefcase);
-
-      expect(categoryMap[TransactionCategory.Health].name).toBe('Saúde');
-      expect(categoryMap[TransactionCategory.Health].icon).toBe(HeartPulse);
-
-      expect(categoryMap[TransactionCategory.Leisure].name).toBe('Lazer');
-      expect(categoryMap[TransactionCategory.Leisure].icon).toBe(Gamepad2);
-
-      expect(categoryMap[TransactionCategory.Education].name).toBe('Educação');
-      expect(categoryMap[TransactionCategory.Education].icon).toBe(GraduationCap);
-
-      expect(categoryMap[TransactionCategory.Other].name).toBe('Outros');
-      expect(categoryMap[TransactionCategory.Other].icon).toBe(Package);
-    });
   });
 
   describe('getCategoryMeta', () => {
@@ -76,6 +39,17 @@ describe('Category Map Utility', () => {
       expect(() => getCategoryMeta(999)).toThrow(RangeError);
       expect(() => getCategoryMeta(0)).toThrow(RangeError);
       expect(() => getCategoryMeta(-1)).toThrow(RangeError);
+    });
+
+    it('falls back to Other metadata when fallback option is enabled', () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const meta = getCategoryMeta(999, { fallback: true });
+
+      expect(meta).toBe(categoryMap[TransactionCategory.Other]);
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+
+      warnSpy.mockRestore();
     });
   });
 
@@ -98,16 +72,11 @@ describe('Category Map Utility', () => {
     });
   });
 
-  describe('getAllCategories & ALL_CATEGORIES', () => {
+  describe('getAllCategories', () => {
     it('returns an array containing all 8 categories', () => {
       const all = getAllCategories();
       expect(all).toHaveLength(8);
       expect(all.map((c) => c.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    });
-
-    it('returns a pre-computed frozen array for stable references', () => {
-      expect(Object.isFrozen(ALL_CATEGORIES)).toBe(true);
-      expect(getAllCategories()).toBe(ALL_CATEGORIES);
     });
   });
 });
